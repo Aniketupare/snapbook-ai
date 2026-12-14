@@ -11,6 +11,7 @@ from rest_framework import status
 from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
+from ai_assistant.models import ChatMessage
 from ai_assistant.services.gemini_service import BookmarkAnalysisResult, SearchIntentSchema
 from bookmarks.models import Bookmark, Category
 from bookmarks.services.extractor import ExtractedPage, extract_webpage_content
@@ -392,6 +393,49 @@ class DemoSeedAndProtectionTests(TestCase):
             api_client.delete("/api/chat/clear/").status_code,
             status.HTTP_403_FORBIDDEN,
         )
+        self.assertEqual(
+            api_client.post(f"/api/bookmarks/{sample_bm.pk}/toggle-favorite/").status_code,
+            status.HTTP_403_FORBIDDEN,
+        )
+
+    @patch("ai_assistant.services.chatbot.GeminiService.answer_bookmark_question")
+    def test_demo_chat_sessions_are_isolated_between_visitors(self, mock_answer):
+        call_command("seed_demo")
+        mock_answer.return_value = "Here is a grounded demo response."
+
+        visitor_a = self.client
+        visitor_a.post(reverse("accounts:demo_login"))
+        visitor_a.post(reverse("ai_assistant:chat"), {"question": "Visitor A private prompt"})
+
+        from django.test import Client
+        visitor_b = Client()
+        visitor_b.post(reverse("accounts:demo_login"))
+        b_chat = visitor_b.get(reverse("ai_assistant:chat"))
+        self.assertEqual(b_chat.status_code, 200)
+        self.assertNotContains(b_chat, "Visitor A private prompt")
+        self.assertEqual(ChatMessage.objects.filter(user__username="demo").count(), 0)
+
+    @patch("ai_assistant.services.chatbot.GeminiService.answer_bookmark_question")
+    def test_production_ai_rate_limit_applies_to_all_users(self, mock_answer):
+        from accounts.demo_guard import USER_AI_LIMIT
+        call_command("seed_demo")
+        mock_answer.return_value = "Mocked Gemini answer."
+
+        normal_user = User.objects.create_user(
+            username="quota_user",
+            email="quota@example.com",
+            password="StrongPassword123!",
+        )
+        normal_token = Token.objects.create(user=normal_user)
+        normal_client = APIClient()
+        normal_client.credentials(HTTP_AUTHORIZATION=f"Token {normal_token.key}")
+
+        for _ in range(USER_AI_LIMIT):
+            r = normal_client.post("/api/chat/ask/", {"question": "Summarize"}, format="json")
+            self.assertEqual(r.status_code, status.HTTP_200_OK)
+
+        throttled = normal_client.post("/api/chat/ask/", {"question": "One over limit"}, format="json")
+        self.assertEqual(throttled.status_code, status.HTTP_429_TOO_MANY_REQUESTS)
 
     @patch("ai_assistant.services.chatbot.GeminiService.answer_bookmark_question")
     def test_demo_ai_rate_limit_applies_only_to_demo_user(self, mock_answer):

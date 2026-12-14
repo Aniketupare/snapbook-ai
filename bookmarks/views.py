@@ -8,7 +8,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_http_methods
 
-from accounts.demo_guard import check_demo_ai_rate_limit, is_demo_user
+from accounts.demo_guard import check_ai_rate_limit, is_demo_user
 from ai_assistant.services.gemini_service import GeminiService
 from .forms import BookmarkCreateForm, BookmarkUpdateForm, CategoryForm
 from .models import Bookmark, Category, Tag
@@ -32,12 +32,12 @@ def dashboard_view(request):
 
     allow_ai = True
     if query and (search_mode == "nlp" or (search_mode == "auto" and len(query.split()) >= 3)):
-        allowed, _ = check_demo_ai_rate_limit(request)
+        allowed, _ = check_ai_rate_limit(request)
         if not allowed:
             allow_ai = False
             messages.warning(
                 request,
-                "Demo AI search rate limit reached; showing keyword search results instead.",
+                "AI search rate limit reached; showing keyword search results instead.",
             )
 
     bookmarks_qs, search_meta = search_bookmarks(
@@ -108,6 +108,7 @@ def add_bookmark_view(request):
 
     raw_tags = form.cleaned_data.get("tags", "")
     tag_list = [t.strip() for t in raw_tags.split(",") if t.strip()]
+    use_ai, _ = check_ai_rate_limit(request)
 
     bookmark = create_bookmark_with_ai(
         user=request.user,
@@ -118,11 +119,13 @@ def add_bookmark_view(request):
         tag_names=tag_list,
         source=Bookmark.SOURCE_WEB,
         is_favorite=form.cleaned_data.get("is_favorite", False),
-        use_ai=True,
+        use_ai=use_ai,
     )
 
     if bookmark.ai_processed:
         messages.success(request, f'Saved "{bookmark.title}" with Gemini AI summary and tags.')
+    elif not use_ai:
+        messages.warning(request, f'Saved "{bookmark.title}" (AI rate limit reached; saved without summary).')
     else:
         messages.info(request, f'Saved "{bookmark.title}".')
     return redirect("bookmarks:dashboard")
@@ -201,6 +204,9 @@ def delete_bookmark_view(request, pk: int):
 def toggle_favorite_view(request, pk: int):
     """Toggle favorite status for a bookmark."""
     bookmark = get_object_or_404(Bookmark, pk=pk, user=request.user)
+    if is_demo_user(request.user):
+        messages.warning(request, "Modifying favorites is disabled in the shared demo account.")
+        return redirect("bookmarks:detail", pk=bookmark.pk)
     bookmark.is_favorite = not bookmark.is_favorite
     bookmark.save(update_fields=["is_favorite", "updated_at"])
     raw_next = request.POST.get("next") or ""
@@ -220,6 +226,10 @@ def resummarize_bookmark_view(request, pk: int):
     bookmark = get_object_or_404(Bookmark, pk=pk, user=request.user)
     if is_demo_user(request.user):
         messages.warning(request, "Re-summarizing seeded bookmarks is disabled in Demo Mode.")
+        return redirect("bookmarks:detail", pk=bookmark.pk)
+    allowed, _ = check_ai_rate_limit(request)
+    if not allowed:
+        messages.warning(request, "AI rate limit reached. Please wait a few minutes and try again.")
         return redirect("bookmarks:detail", pk=bookmark.pk)
     existing_categories = list(
         Category.objects.filter(user=request.user).values_list("name", flat=True)[:25]

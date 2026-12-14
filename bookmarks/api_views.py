@@ -6,7 +6,7 @@ from rest_framework import permissions, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from accounts.demo_guard import check_demo_ai_rate_limit, is_demo_user
+from accounts.demo_guard import check_ai_rate_limit, is_demo_user
 from ai_assistant.services.gemini_service import GeminiService
 from .models import Bookmark, Category
 from .serializers import (
@@ -26,6 +26,8 @@ class CategoryViewSet(viewsets.ModelViewSet):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Category.objects.none()
         return (
             Category.objects.filter(user=self.request.user)
             .annotate(bookmark_count=Count("bookmarks"))
@@ -79,6 +81,8 @@ class BookmarkViewSet(viewsets.ModelViewSet):
         return BookmarkSerializer
 
     def get_queryset(self):
+        if getattr(self, "swagger_fake_view", False):
+            return Bookmark.objects.none()
         query = self.request.query_params.get("q", "")
         mode = self.request.query_params.get("mode", "auto")
         category_slug = self.request.query_params.get("category")
@@ -105,6 +109,11 @@ class BookmarkViewSet(viewsets.ModelViewSet):
             )
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        use_ai, _ = check_ai_rate_limit(request)
+        if "use_ai" in serializer.validated_data and not use_ai:
+            serializer.validated_data["use_ai"] = False
+        elif not use_ai:
+            serializer.validated_data["use_ai"] = False
         bookmark = serializer.save()
         output = BookmarkSerializer(bookmark, context={"request": request})
         return Response(output.data, status=status.HTTP_201_CREATED)
@@ -139,12 +148,18 @@ class BookmarkViewSet(viewsets.ModelViewSet):
             )
         serializer = ExtensionCaptureSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
-        bookmark = serializer.save()
+        use_ai, _ = check_ai_rate_limit(request)
+        bookmark = serializer.save(use_ai=use_ai)
         output = BookmarkSerializer(bookmark, context={"request": request})
         return Response(output.data, status=status.HTTP_201_CREATED)
 
     @action(detail=True, methods=["post"], url_path="toggle-favorite")
     def toggle_favorite(self, request, pk=None):
+        if is_demo_user(request.user):
+            return Response(
+                {"detail": "Modifying favorites is disabled in the shared demo account."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         bookmark = self.get_object()
         bookmark.is_favorite = not bookmark.is_favorite
         bookmark.save(update_fields=["is_favorite", "updated_at"])
@@ -159,6 +174,12 @@ class BookmarkViewSet(viewsets.ModelViewSet):
             return Response(
                 {"detail": "Re-summarizing seeded bookmarks is disabled in Demo Mode."},
                 status=status.HTTP_403_FORBIDDEN,
+            )
+        allowed, _ = check_ai_rate_limit(request)
+        if not allowed:
+            return Response(
+                {"detail": "AI rate limit reached. Please wait a few minutes and try again."},
+                status=status.HTTP_429_TOO_MANY_REQUESTS,
             )
         bookmark = self.get_object()
         existing_categories = list(
@@ -201,7 +222,7 @@ class BookmarkViewSet(viewsets.ModelViewSet):
 
         allow_ai = True
         if query and (mode == "nlp" or (mode == "auto" and len(query.split()) >= 3)):
-            allow_ai, _ = check_demo_ai_rate_limit(request)
+            allow_ai, _ = check_ai_rate_limit(request)
 
         qs, meta = search_bookmarks(
             user=request.user,

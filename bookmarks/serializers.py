@@ -164,6 +164,7 @@ class ExtensionCaptureSerializer(serializers.Serializer):
 
     def create(self, validated_data):
         user = self.context["request"].user
+        use_ai = validated_data.get("use_ai", True)
         return create_bookmark_with_ai(
             user=user,
             url=validated_data["url"],
@@ -173,5 +174,5 @@ class ExtensionCaptureSerializer(serializers.Serializer):
             tag_names=validated_data.get("tags", []),
             platform=validated_data.get("platform", ""),
             source=Bookmark.SOURCE_EXTENSION,
-            use_ai=True,
+            use_ai=use_ai,
         )

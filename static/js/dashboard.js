@@ -22,8 +22,10 @@
               "Content-Type": "application/json",
             },
           });
-          if (!response.ok) throw new Error("Could not update favorite status.");
-          const data = await response.json();
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(data.detail || "Could not update favorite status.");
+          }
           const icon = btn.querySelector("i");
           if (data.is_favorite) {
             btn.classList.remove("text-body-secondary");

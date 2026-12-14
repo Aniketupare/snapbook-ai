@@ -21,6 +21,12 @@
             {% endif %}
           </div>
 
+          {% if user.username == 'demo' %}
+          <span class="badge {% if bookmark.is_favorite %}text-bg-danger{% else %}text-bg-light border text-dark{% endif %}">
+            <i class="bi {% if bookmark.is_favorite %}bi-heart-fill{% else %}bi-heart{% endif %} me-1" aria-hidden="true"></i>
+            {% if bookmark.is_favorite %}Favorited{% else %}Not Favorited{% endif %}
+          </span>
+          {% else %}
           <form method="post" action="{% url 'bookmarks:toggle_favorite' bookmark.pk %}">
             {% csrf_token %}
             <input type="hidden" name="next" value="{% url 'bookmarks:detail' bookmark.pk %}">
@@ -29,6 +35,7 @@
               {% if bookmark.is_favorite %}Favorited{% else %}Add to Favorites{% endif %}
             </button>
           </form>
+          {% endif %}
         </div>
 
         <h1 class="h3 fw-bold mb-2">{{ bookmark.title }}</h1>

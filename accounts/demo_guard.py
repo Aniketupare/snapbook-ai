@@ -1,13 +1,15 @@
-"""Protective guards and AI rate-limiting for the shared public demo account."""
+"""Protective guards and production Gemini AI rate limiting for all users."""
 
+import os
 from typing import Tuple
 
 from django.contrib.auth.models import AbstractBaseUser
 from django.core.cache import cache
 
 DEMO_USERNAME = "demo"
-DEMO_AI_LIMIT = 12
-DEMO_AI_WINDOW_SECONDS = 900  # 15 minutes
+DEMO_AI_LIMIT = int(os.getenv("DEMO_AI_LIMIT", "12"))
+USER_AI_LIMIT = int(os.getenv("USER_AI_LIMIT", "30"))
+AI_RATE_WINDOW_SECONDS = int(os.getenv("AI_RATE_WINDOW_SECONDS", "900"))  # 15 minutes
 
 
 def is_demo_user(user: AbstractBaseUser | None) -> bool:
@@ -22,28 +24,41 @@ def _client_identifier(request) -> str:
     return ip or "unknown"
 
 
-def check_demo_ai_rate_limit(request) -> Tuple[bool, int]:
+def check_ai_rate_limit(request) -> Tuple[bool, int]:
     """
-    Enforce a per-client sliding window cap on Gemini calls for the shared demo user.
+    Enforce sliding-window Gemini AI rate limits for ALL users.
 
-    Normal registered users bypass this limiter completely.
+    - Shared demo account: capped per client IP (DEMO_AI_LIMIT per 15 min).
+    - Registered users: capped per user ID (USER_AI_LIMIT per 15 min).
+
     Returns (allowed: bool, remaining: int).
     """
-    if not is_demo_user(getattr(request, "user", None)):
-        return True, DEMO_AI_LIMIT
+    user = getattr(request, "user", None)
+    if not user or not getattr(user, "is_authenticated", False):
+        return False, 0
 
-    key = f"snapbook:demo_ai:{_client_identifier(request)}"
+    if is_demo_user(user):
+        key = f"snapbook:demo_ai:{_client_identifier(request)}"
+        limit = DEMO_AI_LIMIT
+    else:
+        key = f"snapbook:user_ai:{user.pk}"
+        limit = USER_AI_LIMIT
+
     count = cache.get(key)
     if count is None:
-        cache.set(key, 1, timeout=DEMO_AI_WINDOW_SECONDS)
-        return True, DEMO_AI_LIMIT - 1
+        cache.set(key, 1, timeout=AI_RATE_WINDOW_SECONDS)
+        return True, max(0, limit - 1)
 
-    if count >= DEMO_AI_LIMIT:
+    if count >= limit:
         return False, 0
 
     try:
         new_count = cache.incr(key)
     except ValueError:
-        cache.set(key, 1, timeout=DEMO_AI_WINDOW_SECONDS)
+        cache.set(key, 1, timeout=AI_RATE_WINDOW_SECONDS)
         new_count = 1
-    return True, max(0, DEMO_AI_LIMIT - new_count)
+    return True, max(0, limit - new_count)
+
+
+# Backwards-compatible alias
+check_demo_ai_rate_limit = check_ai_rate_limit

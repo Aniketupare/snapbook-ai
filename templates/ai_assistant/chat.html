@@ -31,11 +31,11 @@
         {% for msg in chat_messages %}
         <div class="d-flex flex-column {% if msg.role == 'user' %}align-items-end{% else %}align-items-start{% endif %}">
           <div class="chat-bubble {% if msg.role == 'user' %}chat-bubble-user{% else %}chat-bubble-assistant{% endif %}">{{ msg.content }}</div>
-          {% if msg.role == 'assistant' and msg.cited_bookmarks.all %}
+          {% if msg.role == 'assistant' and msg.cited_bookmarks %}
           <div class="mt-2 d-flex flex-wrap gap-1">
             <span class="small text-body-secondary me-1">Sources:</span>
-            {% for bm in msg.cited_bookmarks.all %}
-            <a href="{% url 'bookmarks:detail' bm.pk %}" class="badge text-bg-light border text-decoration-none text-body">
+            {% for bm in msg.cited_bookmarks %}
+            <a href="{% url 'bookmarks:detail' bm.id %}" class="badge text-bg-light border text-decoration-none text-body">
               <i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ bm.title|truncatechars:42 }}
             </a>
             {% endfor %}
