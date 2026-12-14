@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SnapBook Capture</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="popup-shell">
+    <header class="popup-header">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">SB</span>
+        <div>
+          <h1 class="brand-title">SnapBook</h1>
+          <p class="brand-sub">AI Smart Bookmarks</p>
+        </div>
+      </div>
+      <span id="userBadge" class="user-badge" hidden></span>
+    </header>
+
+    <!-- Login View -->
+    <section id="authSection" class="panel" hidden>
+      <p class="hint">Sign in with your SnapBook account to sync bookmarks.</p>
+      <form id="loginForm" class="stack">
+        <label class="field-label" for="serverUrlInput">Backend URL</label>
+        <input id="serverUrlInput" type="url" value="http://127.0.0.1:8010" required>
+
+        <label class="field-label" for="usernameInput">Username or Email</label>
+        <input id="usernameInput" type="text" autocomplete="username" required placeholder="e.g. alice">
+
+        <label class="field-label" for="passwordInput">Password</label>
+        <input id="passwordInput" type="password" autocomplete="current-password" required placeholder="Password">
+
+        <button id="loginBtn" type="submit" class="btn btn-primary">Sign In</button>
+      </form>
+      <p id="authStatus" class="status" role="status" aria-live="polite"></p>
+      <button id="openRegisterBtn" type="button" class="btn btn-link">Need an account? Sign up on Web</button>
+    </section>
+
+    <!-- Capture View -->
+    <section id="captureSection" class="panel" hidden>
+      <div class="stack">
+        <label class="field-label" for="categoryInput">Category (optional)</label>
+        <input id="categoryInput" type="text" placeholder="Auto-assigned by Gemini if blank">
+
+        <button id="captureBtn" type="button" class="btn btn-primary">
+          Save Page &amp; Summarize
+        </button>
+
+        <div class="row-actions">
+          <button id="dashboardBtn" type="button" class="btn btn-secondary">Open Dashboard</button>
+          <button id="logoutBtn" type="button" class="btn btn-ghost">Sign Out</button>
+        </div>
+      </div>
+      <p id="appStatus" class="status" role="status" aria-live="polite">Ready to capture.</p>
+    </section>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

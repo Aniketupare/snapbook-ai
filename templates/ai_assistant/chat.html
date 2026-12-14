@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}AI Chat – SnapBook{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-10">
+    <div class="card border shadow-sm chat-shell d-flex flex-column">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 py-3">
+        <div>
+          <h1 class="h5 fw-bold mb-0"><i class="bi bi-stars text-info me-2" aria-hidden="true"></i>Ask SnapBook AI</h1>
+          <p class="small text-body-secondary mb-0">Answers grounded on your {{ bookmark_count }} saved bookmark{{ bookmark_count|pluralize }}.</p>
+        </div>
+        {% if user.username != 'demo' %}
+        <form method="post" action="{% url 'ai_assistant:clear' %}">
+          {% csrf_token %}
+          <button type="submit" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Clear History
+          </button>
+        </form>
+        {% endif %}
+      </div>
+
+      <div id="chatMessages" class="card-body chat-messages d-flex flex-column gap-3 p-4" aria-live="polite">
+        {% if not chat_messages %}
+        <div class="chat-bubble chat-bubble-assistant align-self-start">
+          Hi {{ user.username }}! Ask me anything about the articles, videos, or notes you have saved in SnapBook.
+        </div>
+        {% endif %}
+
+        {% for msg in chat_messages %}
+        <div class="d-flex flex-column {% if msg.role == 'user' %}align-items-end{% else %}align-items-start{% endif %}">
+          <div class="chat-bubble {% if msg.role == 'user' %}chat-bubble-user{% else %}chat-bubble-assistant{% endif %}">{{ msg.content }}</div>
+          {% if msg.role == 'assistant' and msg.cited_bookmarks.all %}
+          <div class="mt-2 d-flex flex-wrap gap-1">
+            <span class="small text-body-secondary me-1">Sources:</span>
+            {% for bm in msg.cited_bookmarks.all %}
+            <a href="{% url 'bookmarks:detail' bm.pk %}" class="badge text-bg-light border text-decoration-none text-body">
+              <i class="bi bi-bookmark me-1" aria-hidden="true"></i>{{ bm.title|truncatechars:42 }}
+            </a>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="card-footer p-3">
+        <form id="chatForm" method="post" action="{% url 'ai_assistant:chat' %}" class="d-flex gap-2">
+          {% csrf_token %}
+          <label for="chatQuestionInput" class="visually-hidden">Ask a question about your bookmarks</label>
+          <input id="chatQuestionInput" name="question" type="text" class="form-control"
+                 placeholder="e.g., Summarize what I saved about PostgreSQL or Django..."
+                 autocomplete="off" required>
+          <button id="chatSubmitBtn" type="submit" class="btn btn-primary px-4 fw-semibold">
+            <i class="bi bi-send me-1" aria-hidden="true"></i>Send
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/chat.js' %}"></script>
+{% endblock %}

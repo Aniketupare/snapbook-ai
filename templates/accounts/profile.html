@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Profile & API Token – SnapBook{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-12 col-lg-8">
+    <h1 class="h3 fw-bold mb-4">Account & Chrome Extension Settings</h1>
+
+    <div class="row g-3 mb-4">
+      <div class="col-sm-4">
+        <div class="card border h-100">
+          <div class="card-body">
+            <div class="text-body-secondary small">Signed in as</div>
+            <div class="h5 fw-bold mb-0">{{ user.username }}</div>
+            <div class="small text-body-secondary">{{ user.email }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="card border h-100">
+          <div class="card-body">
+            <div class="text-body-secondary small">Total Bookmarks</div>
+            <div class="h3 fw-bold text-primary mb-0">{{ bookmark_count }}</div>
+          </div>
+        </div>
+      </div>
+      <div class="col-sm-4">
+        <div class="card border h-100">
+          <div class="card-body">
+            <div class="text-body-secondary small">Favorites</div>
+            <div class="h3 fw-bold text-danger mb-0">{{ favorite_count }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card border">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-2">API Token for Chrome Extension</h2>
+        <p class="text-body-secondary small">
+          Sign in directly inside the SnapBook Chrome Extension using your username and password,
+          or copy your DRF API token below.
+        </p>
+
+        <div class="input-group mb-3">
+          <label for="apiTokenField" class="visually-hidden">API Token</label>
+          <input id="apiTokenField" type="text" class="form-control font-monospace" value="{{ api_token }}" readonly>
+          {% if not is_demo_account %}
+          <button id="copyTokenBtn" type="button" class="btn btn-outline-primary">
+            <i class="bi bi-clipboard me-1" aria-hidden="true"></i>Copy
+          </button>
+          {% endif %}
+        </div>
+
+        {% if is_demo_account %}
+        <p class="small text-body-secondary mb-0">
+          API token access and regeneration are disabled on the shared demo account. Register a free account to connect the Chrome extension.
+        </p>
+        {% else %}
+        <form method="post" action="{% url 'accounts:profile' %}">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="regenerate_token">
+          <button type="submit" class="btn btn-outline-warning btn-sm">
+            <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Regenerate Token
+          </button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
