@@ -2,7 +2,8 @@
  * SnapBook Popup Controller (Manifest V3, async/await, token-authenticated).
  */
 
-const DEFAULT_SERVER_URL = "http://127.0.0.1:8010";
+const DEFAULT_SERVER_URL = "https://snapbook-ai.onrender.com";
+const LOCAL_SERVER_URL = "http://127.0.0.1:8010";
 
 document.addEventListener("DOMContentLoaded", async () => {
   const authSection = document.getElementById("authSection");
@@ -11,6 +12,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
   const loginForm = document.getElementById("loginForm");
   const serverUrlInput = document.getElementById("serverUrlInput");
+  const useLocalhostBtn = document.getElementById("useLocalhostBtn");
   const usernameInput = document.getElementById("usernameInput");
   const passwordInput = document.getElementById("passwordInput");
   const loginBtn = document.getElementById("loginBtn");
@@ -51,6 +53,16 @@ document.addEventListener("DOMContentLoaded", async () => {
     showCapture(stored.username);
   } else {
     showAuth(activeServerUrl);
+  }
+
+  if (useLocalhostBtn) {
+    useLocalhostBtn.addEventListener("click", () => {
+      const usingLocal = serverUrlInput.value.trim().startsWith("http://127.0.0.1");
+      serverUrlInput.value = usingLocal ? DEFAULT_SERVER_URL : LOCAL_SERVER_URL;
+      useLocalhostBtn.textContent = usingLocal
+        ? "Switch to localhost (127.0.0.1:8010)"
+        : "Switch to production (snapbook-ai.onrender.com)";
+    });
   }
 
   loginForm.addEventListener("submit", async (event) => {

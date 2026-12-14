@@ -1,5 +1,7 @@
 # SnapBook – AI-Powered Smart Bookmark Manager
 
+**Live Demo:** https://snapbook-ai.onrender.com/ &nbsp;|&nbsp; **API Docs (Swagger):** https://snapbook-ai.onrender.com/api/docs/
+
 SnapBook is a full-stack, multi-user smart bookmark manager built with **Python, Django, Django REST Framework, PostgreSQL, HTML5/CSS3/Bootstrap 5, Vanilla JavaScript, Google Gemini API (`google-genai`), and a Manifest V3 Chrome Extension**.
 
 It captures website URLs and extracted webpage content, automatically generates clean titles, summaries, categories, and keyword tags with Gemini, supports both PostgreSQL Full-Text Search and AI-assisted natural-language search, and includes an AI chatbot grounded strictly on each user's saved bookmarks.
@@ -250,7 +252,16 @@ The shared demo account is preloaded with **30 bookmarks across 8 categories** (
 1. Open `chrome://extensions/` in Google Chrome.
 2. Enable **Developer mode**.
 3. Click **Load unpacked** and select `SnapBook/extension/`.
-4. Click the SnapBook extension icon, sign in with your account (default Backend URL: `http://127.0.0.1:8010`), and click **Save Page & Summarize** (or right-click any page and select **Save page to SnapBook**).
+4. Click the SnapBook extension icon, register/sign in with your account (defaults to **`https://snapbook-ai.onrender.com`**; click **"Switch to localhost (127.0.0.1:8010)"** for local development), and click **Save Page & Summarize** (or right-click any page and select **Save page to SnapBook**).
+
+---
+
+## Cloud Deployment (Render + Neon)
+
+SnapBook includes a Render Blueprint (`render.yaml`) configured for free-tier hosting with Gunicorn, WhiteNoise, and Neon PostgreSQL (`DATABASE_URL`):
+1. Provision a PostgreSQL database on [Neon](https://neon.tech/) and copy the SSL `DATABASE_URL`.
+2. Connect this GitHub repository on [Render](https://render.com/) using `render.yaml` (`plan: free`, `healthCheckPath: /api/health/`).
+3. Set `DATABASE_URL` and `GEMINI_API_KEY` in Render environment variables (`DJANGO_SECRET_KEY` is auto-generated; `DJANGO_DEBUG=False` and HTTPS/secure cookies are enabled automatically).
 
 ---
 

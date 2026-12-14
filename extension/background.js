@@ -4,7 +4,7 @@
  * handles page extraction + DRF API submission without storing state in globals.
  */
 
-const DEFAULT_SERVER_URL = "http://127.0.0.1:8010";
+const DEFAULT_SERVER_URL = "https://snapbook-ai.onrender.com";
 
 const EXTRACTOR_FILES = [
   "Readability.js",

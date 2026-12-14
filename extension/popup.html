@@ -23,8 +23,9 @@
     <section id="authSection" class="panel" hidden>
       <p class="hint">Sign in with your SnapBook account to sync bookmarks.</p>
       <form id="loginForm" class="stack">
-        <label class="field-label" for="serverUrlInput">Backend URL (Local or Render HTTPS)</label>
-        <input id="serverUrlInput" type="url" value="http://127.0.0.1:8010" placeholder="https://snapbook-ai.onrender.com" required>
+        <label class="field-label" for="serverUrlInput">Backend URL (Production or Localhost)</label>
+        <input id="serverUrlInput" type="url" value="https://snapbook-ai.onrender.com" placeholder="https://snapbook-ai.onrender.com" required>
+        <button id="useLocalhostBtn" type="button" class="btn btn-link" style="margin-top: 0; text-align: left;">Switch to localhost (127.0.0.1:8010)</button>
 
         <label class="field-label" for="usernameInput">Username or Email</label>
         <input id="usernameInput" type="text" autocomplete="username" required placeholder="e.g. alice">
